@@ -1,0 +1,35 @@
+name: Build mod
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare project
+        run: |
+          unzip -q ./*.zip -d proj
+          curl -fL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.3.0/forge-1.20.1-47.3.0-mdk.zip
+          unzip -q mdk.zip -d mdk
+          rm -rf mdk/src
+          cp -r proj/twinbound/src mdk/src
+          cd mdk
+          sed -i 's/^mod_id=.*/mod_id=twinbound/' gradle.properties
+          sed -i 's/^mod_group_id=.*/mod_group_id=com.twinbound/' gradle.properties
+          sed -i 's/^mod_name=.*/mod_name=Twinbound Aegis Rift/' gradle.properties
+          sed -i 's/^mod_version=.*/mod_version=1.0.0/' gradle.properties
+          sed -i 's/^mod_license=.*/mod_license=MIT/' gradle.properties
+      - name: Build
+        working-directory: mdk
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twinbound-mod
+          path: mdk/build/libs/*.jar
